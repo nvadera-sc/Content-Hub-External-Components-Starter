@@ -10,7 +10,9 @@
         "target": "ESNext",
         "jsx": "react-jsx",
         "allowJs": true,
-        "moduleResolution": "node",
+        "moduleResolution": "bundler",
+        // The Content Hub SDK's legacy export map does not expose its deep imports.
+        "resolvePackageJsonExports": false,
         "plugins": [
             {
                 "name": "typescript-plugin-css-modules"
@@ -24,7 +26,8 @@
     },
     "ts-node": {
         "compilerOptions": {
-            "module": "CommonJS"
+            "module": "Node16",
+            "moduleResolution": "Node16"
         }
     }
 }

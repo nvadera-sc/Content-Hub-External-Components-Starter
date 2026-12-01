@@ -1,4 +1,4 @@
-import { Button } from "@/components/Button";
+import { Button } from "@/components/ui/button";
 
 export default () => {
   return <Button>Button Component</Button>;

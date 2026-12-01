@@ -3,10 +3,14 @@ import { globSync } from "glob";
 import { dirname, relative, resolve } from "path";
 import { Configuration, DefinePlugin } from "webpack";
 
-const entries = globSync("./src/modules/!(_*)/**/index.{jsx,tsx}").map(entryPath => [dirname(relative("./src/modules", entryPath)), `./${entryPath}`]);
+// The shared global stylesheet is prepended to every entry so each bundle embeds it.
+const entries = globSync("./src/modules/!(_*)/**/index.{jsx,tsx}").map(entryPath => [dirname(relative("./src/modules", entryPath)), ["./src/styles/globals.css", `./${entryPath}`]]);
 
 const getConfig = (env: any): Configuration => ({
   mode: "production",
+  performance: {
+    hints: env.WEBPACK_SERVE ? false : "warning",
+  },
   entry: Object.fromEntries(entries),
   devServer: {
     allowedHosts: "all",
@@ -19,11 +23,20 @@ const getConfig = (env: any): Configuration => ({
       overlay: false,
     },
     webSocketServer: false,
+    onListening(devServer) {
+      const address = devServer.server?.address();
+      if (address && typeof address !== "string") {
+        console.log("\nContent Hub entrypoints:");
+        for (const [name] of entries) {
+          console.log(`http://localhost:${address.port}/${name}.js`);
+        }
+      }
+    },
   },
   module: {
     rules: [
       {
-        test: /\.css$/i,
+        test: /\.module\.css$/i,
         use: [
           "style-loader",
           {
@@ -39,6 +52,12 @@ const getConfig = (env: any): Configuration => ({
           "postcss-loader",
         ],
         exclude: /node_modules/,
+      },
+      {
+        test: /\.css$/i,
+        exclude: [/node_modules/, /\.module\.css$/i],
+        sideEffects: true,
+        use: ["style-loader", { loader: "css-loader", options: { importLoaders: 1 } }, "postcss-loader"],
       },
       {
         test: /\.tsx?$/,
